@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калькулятор электропотребления дома — ЭнергоEasy</title>
+<link rel="stylesheet" href="forenergy.css">
+</head>
+<body>
+
+<header class="topbar">
+    <a class="brand" href="index.html">
+        <img src="4515665.png" alt="ЭнергоEasy">ЭнергоEasy
+    </a>
+    <nav class="nav-links">
+        <a href="index.html">Главная</a>
+        <a href="consumption.html" class="active">Расчёт потребления</a>
+        <a href="wind.html">Потенциал ВИЭ</a>
+    </nav>
+</header>
+
+<main class="containerfortables">
+    <section class="page-head">
+        <h1>⚡ Домашний энергокалькулятор</h1>
+        <p>Рассчитайте месячное потребление электричества и счёт за свет</p>
+    </section>
+
+    <section class="panel">
+        <h3>🏠 Параметры дома</h3>
+        <div class="field">
+            <label for="area">📐 Площадь дома (м²)</label>
+            <input type="number" id="area" value="100" min="1" step="1">
+        </div>
+        <div class="field">
+            <label for="people">👥 Количество проживающих</label>
+            <input type="number" id="people" value="3" min="1" step="1">
+        </div>
+        <div class="field">
+            <label for="tariff">💰 Тариф (₽/кВт·ч)</label>
+            <input type="number" id="tariff" value="5.6" min="0" step="0.1">
+            <div class="hint">Средний тариф по РФ ~5.6 ₽/кВт·ч</div>
+        </div>
+        <div class="field">
+            <label for="base">🌡️ Базовое потребление (кВт·ч/м² в мес)</label>
+            <input type="number" id="base" value="1.8" min="0" step="0.1">
+            <div class="hint">Освещение и бытовая техника; если отопление электрическое — задайте значение выше</div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h3>🧾 Доп. факторы</h3>
+        <div class="field">
+            <label for="perPerson">📈 На каждого жильца (кВт·ч/чел в мес)</label>
+            <input type="number" id="perPerson" value="50" min="0" step="1">
+        </div>
+        <div class="field">
+            <label for="losses">⚙️ Постоянные потери (кВт·ч/мес)</label>
+            <input type="number" id="losses" value="30" min="0" step="1">
+            <div class="hint">Холодильник, роутер, приборы в режиме ожидания</div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h3>🔌 Электроприборы</h3>
+        <table class="appliance-table" id="applianceTable">
+            <thead>
+                <tr>
+                    <th style="width:45%">Прибор</th>
+                    <th style="width:22%">Мощность (Вт)</th>
+                    <th style="width:22%">Часов/день</th>
+                    <th style="width:11%"></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><input type="text" value="Холодильник"></td>
+                    <td><input type="number" class="w" value="150" min="0"></td>
+                    <td><input type="number" class="h" value="24" min="0"></td>
+                    <td><button class="remove-row" type="button">✖️</button></td>
+                </tr>
+                <tr>
+                    <td><input type="text" value="Телевизор"></td>
+                    <td><input type="number" class="w" value="100" min="0"></td>
+                    <td><input type="number" class="h" value="5" min="0"></td>
+                    <td><button class="remove-row" type="button">✖️</button></td>
+                </tr>
+                <tr>
+                    <td><input type="text" value="Стиральная машина"></td>
+                    <td><input type="number" class="w" value="500" min="0"></td>
+                    <td><input type="number" class="h" value="3" min="0"></td>
+                    <td><button class="remove-row" type="button">✖️</button></td>
+                </tr>
+            </tbody>
+        </table>
+        <button class="add-row" type="button" id="addRow">+ Добавить прибор</button>
+    </section>
+
+    <section class="panel">
+        <button class="btn btn_blue" type="button" id="calcBtn">⟳ Рассчитать потребление и оплату</button>
+
+        <div class="result-grid" style="margin-top:22px">
+            <div class="result-card total">
+                <div class="r-label">📊 Общая энергия в месяц</div>
+                <div class="r-value"><span id="totalEnergy">0.00</span></div>
+                <div class="r-note">кВт·ч</div>
+            </div>
+            <div class="result-card total">
+                <div class="r-label">💰 Оплата за электричество</div>
+                <div class="r-value"><span id="totalCost">0.00</span></div>
+                <div class="r-note">рублей в месяц</div>
+            </div>
+        </div>
+        <p class="footnote-note">Включая все приборы, площадь, жильцов и тариф</p>
+        <p class="footnote-note">⚡ Потребление приборов = (Вт × часы/день × 30) / 1000.
+        Добавляйте свои устройства для точного расчёта.</p>
+        <a class="btn btn_blue back-btn" href="index.html">← Назад</a>
+    </section>
+</main>
+
+<script>
+(function () {
+    'use strict';
+
+    var $ = function (id) { return document.getElementById(id); };
+
+    function num(id) {
+        var v = parseFloat($(id).value);
+        return isFinite(v) && v > 0 ? v : 0;
+    }
+
+    function appliancesEnergy() {
+        var sum = 0;
+        document.querySelectorAll('#applianceTable tbody tr').forEach(function (row) {
+            var w = parseFloat(row.querySelector('.w').value) || 0;
+            var h = parseFloat(row.querySelector('.h').value) || 0;
+            sum += w * h * 30 / 1000;
+        });
+        return sum;
+    }
+
+    function recalc() {
+        var total = num('area') * num('base')
+                  + num('people') * num('perPerson')
+                  + num('losses')
+                  + appliancesEnergy();
+        var cost = total * num('tariff');
+        $('totalEnergy').textContent = total.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+        $('totalCost').textContent = cost.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₽';
+    }
+
+    $('addRow').addEventListener('click', function () {
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+            '<td><input type="text" value="Новый прибор"></td>' +
+            '<td><input type="number" class="w" value="100" min="0"></td>' +
+            '<td><input type="number" class="h" value="2" min="0"></td>' +
+            '<td><button class="remove-row" type="button">✖️</button></td>';
+        document.querySelector('#applianceTable tbody').appendChild(tr);
+    });
+
+    document.getElementById('applianceTable').addEventListener('click', function (e) {
+        if (e.target.classList.contains('remove-row')) {
+            e.target.closest('tr').remove();
+            recalc();
+        }
+    });
+
+    document.addEventListener('input', recalc);
+    $('calcBtn').addEventListener('click', recalc);
+    recalc();
+})();
+</script>
+
+</body>
+</html>
